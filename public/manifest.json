@@ -1,0 +1,21 @@
+{
+  "name": "Isnen AI Client",
+  "short_name": "IsnenAI",
+  "description": "Asisten Pintar Isnen AI dengan Antarmuka WhatsApp Web",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#efeae2",
+  "theme_color": "#00a884",
+  "icons": [
+    {
+      "src": "/pak-isnen.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/pak-isnen.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

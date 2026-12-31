@@ -34,8 +34,10 @@ export async function handleChat(request,env,fetchGoogle=fetch) {
   if(typeof message!=='string'||(imageBase64!=null&&typeof imageBase64!=='string')||(imageMimeType!=null&&typeof imageMimeType!=='string')) return json({text:'Format permintaan tidak valid'},400);
   if(message.startsWith('/gambar ')) {
     const prompt = message.replace('/gambar ','').trim();
-    const seed = Math.floor(Math.random()*100000); // Non-security random image seed.
-    return json({text:'🎨 **Isnen AI selesai menggambar!**\n\nBerikut hasil lukisan gratis untuk instruksi: *"'+prompt+'"*',generatedImageUrl:'https://image.pollinations.ai/p/'+encodeURIComponent(prompt)+'?width=512&height=512&seed='+seed+'&nologo=true'});
+    if (!prompt || prompt === '.' || prompt === '..') return json({text:'Masukkan deskripsi gambar setelah /gambar.'},400);
+    // Pollinations Free API Classic: the browser requests the image directly;
+    // we have not generated or confirmed an image at this point.
+    return json({text:'🎨 **Mencoba memuat gambar gratis.** Gambar menggunakan layanan Pollinations. Jika tidak tampil, layanan mungkin tidak tersedia atau mencapai batas. Tunggu 45 detik sebelum mencoba kembali.',generatedImageUrl:'https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width=512&height=512'});
   }
   if(!env.GEMINI_API_KEY) return json({text:'Eror: API Key Gemini belum dipasang di server!'});
   const parts=[{text:message||(imageBase64?'Jelaskan gambar ini':'Halo')}];
@@ -45,7 +47,7 @@ export async function handleChat(request,env,fetchGoogle=fetch) {
     parts.push({inlineData:{data:cleanImage,mimeType:imageMimeType||'image/jpeg'}});
   }
   try {
-    const r = await fetchGoogle('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',{
+    const r = await fetchGoogle('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{
       method:'POST',
       headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},
       body:JSON.stringify({contents:[{role:'user',parts}]}),
@@ -53,7 +55,7 @@ export async function handleChat(request,env,fetchGoogle=fetch) {
     });
     if(!r.ok) return json({text:'Eror Backend: layanan Gemini merespons '+r.status});
     const result=await r.json();
-    const text=result.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('');
+    const text=result.candidates?.[0]?.content?.parts?.filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('');
     return json({text:text||'Eror Backend: jawaban Gemini tidak tersedia'});
   } catch { return json({text:'Eror Backend: layanan Gemini belum dapat dihubungi'}); }
 }

@@ -1,0 +1,14 @@
+import { cp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+const root = process.cwd();
+const temp = join(root, '.cloudflare-build');
+await rm(temp, { recursive: true, force: true });
+await mkdir(temp);
+for (const file of ['app', 'public', 'package.json', 'postcss.config.mjs', 'jsconfig.json', 'next.config.mjs']) await cp(join(root,file),join(temp,file),{recursive:true});
+await rm(join(temp,'app/api'), {recursive:true, force:true});
+await symlink(join(root,'node_modules'),join(temp,'node_modules'),'dir');
+const config = join(temp,'next.config.mjs');
+await writeFile(config, (await readFile(config,'utf8')).replace('reactStrictMode: true,','reactStrictMode: true,\n  output: "export",'));
+const proc=spawnSync(process.execPath,[join(root,'node_modules/next/dist/bin/next'),'build','--webpack'],{cwd:temp,stdio:'inherit'});
+if (proc.status !== 0) process.exit(proc.status ?? 1);
